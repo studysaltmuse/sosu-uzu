@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1524">
+<meta name="color-scheme" content="dark">
+<title>素数の渦（Sosu no Uzu）— ウラムの螺旋</title>
+<meta name="description" content="数を螺旋に並べると素数が対角線に集まる、ウラムの螺旋を眺めて触る帖。エラトステネスのふるい・素数判定の稽古・素因数分解つき。">
+<style>
+:root{
+  --bg:#0e1524; --panel:#16203a; --panel2:#1c2a4a; --ink:#f2ead8; --muted:#a9b4cc;
+  --amber:#f0b429; --amber-d:#8a5a00; --teal:#2dd4bf; --rose:#fb7185; --line:#2c3d63;
+  --r:16px; --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.skip{position:absolute;left:16px;top:-72px;z-index:20;display:inline-flex;align-items:center;min-height:48px;
+  padding:0 16px;background:var(--amber);color:#241a00;border-radius:0 0 12px 12px;font-weight:700}
+.skip:focus{top:0}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 96px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin:8px 0 20px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(2rem,6vw,3.2rem);
+  margin:0;letter-spacing:.08em}
+h1 .en{display:block;font-size:.8rem;letter-spacing:.3em;color:var(--muted);font-family:inherit}
+.lede{max-width:36em;margin:8px 0 0;color:var(--muted)}
+.rank{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:12px 18px;text-align:center;min-width:190px}
+.rank .name{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.3rem;color:var(--amber)}
+.rank .sub{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:20px;margin-bottom:16px;min-width:0}
+.card h2{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.25rem;margin:0 0 4px}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+button,input,select{font:inherit}
+button{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--amber);
+  background:var(--amber);color:#241a00;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--amber)}
+button.small{padding:0 12px;font-size:.9rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--ink);border-color:var(--amber)}
+.boardwrap{background:#0a101e;border:1px solid var(--line);border-radius:12px;padding:10px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--muted);font-size:.88rem;margin-top:10px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.info{font-variant-numeric:tabular-nums;background:var(--panel2);border-radius:12px;padding:14px 16px;margin-top:14px}
+.info .big{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.6rem;color:var(--amber)}
+label{font-size:.88rem;color:var(--muted);display:block;margin-bottom:4px}
+input{min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#0a101e;color:var(--ink);font-size:16px;width:100%}
+.lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.qnum{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:3rem;text-align:center;
+  font-variant-numeric:tabular-nums;margin:8px 0;color:var(--ink)}
+.qbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feedback{min-height:3.2em;margin-top:12px;color:var(--muted)}
+.feedback strong{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+.stats .k{font-size:.78rem;color:var(--muted)}
+.stats .v{font-size:1.25rem;font-variant-numeric:tabular-nums}
+footer{color:var(--muted);font-size:.88rem;margin-top:8px}
+footer a{color:var(--amber);display:inline-flex;align-items:center;min-height:48px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header>
+  <div>
+    <h1>素数の渦<span class="en">SOSU NO UZU — ULAM SPIRAL</span></h1>
+    <p class="lede">1から順に数を螺旋に並べ、素数だけに灯をともすと、対角線の上に素数が集まって見えます。1963年にウラムが見つけた模様です。渦を押すとその数の素因数分解が出ます。</p>
+  </div>
+  <div class="rank" aria-live="polite">
+    <div class="name" id="rankName">渦の見習い</div>
+    <div class="sub" id="rankSub"></div>
+  </div>
+</header>
+
+<main id="main" class="grid">
+<section class="card" aria-labelledby="boardTitle">
+  <h2 id="boardTitle">渦を眺める</h2>
+  <p class="hint" id="boardHint"></p>
+  <div class="row" style="margin-bottom:10px">
+    <div class="seg" role="group" aria-label="渦の大きさ" id="sizeSeg"></div>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <div class="seg" role="group" aria-label="灯すもの" id="modeSeg">
+      <button type="button" data-mode="prime" aria-pressed="true">素数</button>
+      <button type="button" data-mode="twin" aria-pressed="false">双子素数</button>
+      <button type="button" data-mode="all" aria-pressed="false">全部の数</button>
+    </div>
+  </div>
+  <div class="boardwrap">
+    <canvas id="board" width="720" height="720" aria-label="ウラムの螺旋。押すとその位置の数を調べます"></canvas>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--amber)"></span>素数</span>
+    <span><span class="dot" style="background:var(--teal)"></span>双子素数</span>
+    <span><span class="dot" style="background:#3d4f78"></span>合成数・1</span>
+    <span><span class="dot" style="background:var(--rose)"></span>ふるいで消えた数</span>
+  </div>
+  <div class="info" id="info" aria-live="polite"></div>
+
+  <h2 style="margin-top:22px">エラトステネスのふるい</h2>
+  <p class="hint" id="sieveHint">小さい素数の倍数を順に消していくと、残った数が素数です。</p>
+  <div class="row">
+    <button type="button" id="sieveStep">ふるいを1段進める</button>
+    <button type="button" class="ghost" id="sieveReset">ふるいを戻す</button>
+  </div>
+</section>
+
+<div>
+<section class="card" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">素数か、否か</h2>
+  <p class="hint" id="quizHint"></p>
+  <div class="qnum" id="qNum">–</div>
+  <div class="qbtns">
+    <button type="button" id="qPrime">素数</button>
+    <button type="button" class="ghost" id="qComp">素数でない</button>
+  </div>
+  <div class="feedback" id="qFeed" aria-live="polite"></div>
+  <div class="stats">
+    <div><div class="k">正解</div><div class="v" id="stCorrect">0</div></div>
+    <div><div class="k">連続正解</div><div class="v" id="stStreak">0</div></div>
+    <div><div class="k">自己ベスト</div><div class="v" id="stBest">0</div></div>
+  </div>
+  <p class="hint" id="dailyHint"></p>
+</section>
+
+<section class="card" aria-labelledby="lookupTitle">
+  <h2 id="lookupTitle">数を調べる</h2>
+  <p class="hint">999,999までの数を入れると、素数かどうかと素因数分解、前後の素数を出します。</p>
+  <form class="lookup" id="lookupForm">
+    <div>
+      <label for="lookupInput">調べる数</label>
+      <input id="lookupInput" inputmode="numeric" autocomplete="off" placeholder="例: 2027">
+    </div>
+    <button type="submit">調べる</button>
+  </form>
+  <div class="info" id="lookupInfo" aria-live="polite">まだ調べていません。</div>
+  <div class="row" style="margin-top:14px">
+    <button type="button" class="ghost small" id="copyBtn">記録をコピー</button>
+    <button type="button" class="ghost small" id="resetBtn">記録を消す</button>
+  </div>
+  <p class="hint" id="toast" aria-live="polite" style="margin-top:10px"></p>
+</section>
+</div>
+</main>
+<footer>
+  対角線に素数が集まる理由は、まだ完全には分かっていません。
+  <a href="https://studysaltmuse.github.io/">工房へ戻る</a>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- core math (Node検証対象) ---------- */
+function sievePrimes(max){
+  const is=new Uint8Array(max+1).fill(1); is[0]=0; if(max>=1)is[1]=0;
+  for(let p=2;p*p<=max;p++) if(is[p]) for(let m=p*p;m<=max;m+=p) is[m]=0;
+  return is;
+}
+function isPrime(n){
+  if(!Number.isInteger(n)||n<2) return false;
+  if(n%2===0) return n===2;
+  for(let d=3;d*d<=n;d+=2) if(n%d===0) return false;
+  return true;
+}
+function factorize(n){
+  const out=[]; let x=n;
+  for(let d=2;d*d<=x;d+= d===2?1:2){
+    if(x%d===0){ let c=0; while(x%d===0){x/=d;c++;} out.push([d,c]); }
+  }
+  if(x>1) out.push([x,1]);
+  return out;
+}
+function factorText(n){
+  if(n===1) return "1（素数でも合成数でもありません）";
+  return factorize(n).map(([p,c])=> c>1? p+"^"+c : String(p)).join(" × ");
+}
+function prevPrime(n){ for(let x=n-1;x>=2;x--) if(isPrime(x)) return x; return null; }
+function nextPrime(n){ for(let x=n+1;;x++) if(isPrime(x)) return x; }
+function isTwin(n){ return isPrime(n)&&(isPrime(n-2)||isPrime(n+2)); }
+/* 螺旋座標: 1を中心に、右→上→左→下と回る */
+function spiralCoords(size){
+  const coords=new Map(); let x=0,y=0,n=1;
+  coords.set(n,[x,y]);
+  const dirs=[[1,0],[0,-1],[-1,0],[0,1]]; let di=0,step=1;
+  while(n<size*size){
+    for(let rep=0;rep<2&&n<size*size;rep++){
+      for(let s=0;s<step&&n<size*size;s++){
+        x+=dirs[di][0]; y+=dirs[di][1]; n++; coords.set(n,[x,y]);
+      }
+      di=(di+1)%4;
+    }
+    step++;
+  }
+  return coords;
+}
+function sieveStepPrimes(max){
+  const is=sievePrimes(max), out=[];
+  for(let p=2;p*p<=max;p++) if(is[p]) out.push(p);
+  return out;
+}
+function crossedAfter(max,steps){
+  const crossed=new Set(); const ps=sieveStepPrimes(max);
+  for(let i=0;i<Math.min(steps,ps.length);i++){
+    const p=ps[i]; for(let m=p*p;m<=max;m+=p) crossed.add(m);
+  }
+  return crossed;
+}
+const SIZES=[21,41,61,101];
+const SIZE_UNLOCK={21:0,41:0,61:10,101:25};
+const QUIZ_RANGES=[[0,100],[10,500],[25,2000],[50,10000]];
+function quizRange(correct){
+  let r=QUIZ_RANGES[0][1];
+  for(const [need,max] of QUIZ_RANGES) if(correct>=need) r=max;
+  return r;
+}
+const RANKS=[[0,"渦の見習い"],[5,"ふるいの弟子"],[15,"対角線の観測者"],[30,"素数の目利き"],[60,"渦の案内人"],[100,"素数の渦の主"]];
+function rankFor(correct){
+  let name=RANKS[0][1];
+  for(const [need,label] of RANKS) if(correct>=need) name=label;
+  return name;
+}
+function dateKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function isValidDateKey(s){
+  if(typeof s!=="string") return false;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if(!m) return false;
+  const y=+m[1],mo=+m[2],da=+m[3];
+  const d=new Date(y,mo-1,da);
+  return d.getFullYear()===y&&d.getMonth()===mo-1&&d.getDate()===da;
+}
+function dailyNumber(key){
+  let h=2166136261;
+  for(const ch of key){ h^=ch.codePointAt(0); h=Math.imul(h,16777619); }
+  return 100+(Math.abs(h)%9900);
+}
+function sanitize(raw,today){
+  const base={correct:0,answered:0,streak:0,best:0,size:41,mode:"prime",dailyDate:"",dailyOk:false,dailyStreak:0,dailyTotal:0};
+  if(!raw||typeof raw!=="object") return base;
+  const num=(v,max)=> Number.isFinite(v)? Math.max(0,Math.min(max,Math.floor(v))) : 0;
+  base.correct=num(raw.correct,100000);
+  base.answered=Math.max(base.correct,num(raw.answered,100000));
+  base.streak=Math.min(base.correct,num(raw.streak,100000));
+  base.best=Math.max(base.streak,num(raw.best,100000));
+  if(SIZES.includes(raw.size)&&base.correct>=SIZE_UNLOCK[raw.size]) base.size=raw.size;
+  if(["prime","twin","all"].includes(raw.mode)) base.mode=raw.mode;
+  if(isValidDateKey(raw.dailyDate)&&raw.dailyDate<=today){
+    base.dailyDate=raw.dailyDate; base.dailyOk=raw.dailyOk===true;
+  }
+  base.dailyStreak=num(raw.dailyStreak,10000);
+  base.dailyTotal=Math.max(base.dailyStreak,num(raw.dailyTotal,10000));
+  return base;
+}
+
+/* ---------- app ---------- */
+const KEY="sosu-uzu-v1";
+const $=id=>document.getElementById(id);
+const today=dateKey(new Date());
+let state;
+try{ state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"),today); }
+catch(e){ state=sanitize(null,today); }
+let sieveSteps=0, quizN=null, quizLocked=false, resetArmed=false;
+
+function save(prev){
+  try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }
+  catch(e){ if(prev) state=prev; toast("保存できませんでした。表示を元に戻しました。"); return false; }
+}
+function toast(msg){ $("toast").textContent=msg; }
+
+function draw(){
+  const size=state.size, max=size*size;
+  const isP=sievePrimes(max);
+  const coords=spiralCoords(size);
+  const crossed=crossedAfter(max,sieveSteps);
+  const cv=$("board"), ctx=cv.getContext("2d");
+  const W=cv.width, cell=W/size;
+  ctx.fillStyle="#0a101e"; ctx.fillRect(0,0,W,W);
+  const half=Math.floor(size/2);
+  for(let n=1;n<=max;n++){
+    const [x,y]=coords.get(n);
+    const cx=(x+half+.5)*cell, cy=(y+half+.5)*cell;
+    let color=null, r=cell*.34;
+    if(crossed.has(n)){ color="#fb7185"; r=cell*.22; }
+    else if(state.mode==="twin"&&isP[n]&&isTwin(n)) color="#2dd4bf";
+    else if(state.mode!=="twin"&&isP[n]) color="#f0b429";
+    else if(state.mode==="all"||sieveSteps>0){ color="#3d4f78"; r=cell*.2; }
+    else if(n===1){ color="#3d4f78"; r=cell*.2; }
+    if(!color) continue;
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.arc(cx,cy,Math.max(r,1.1),0,Math.PI*2); ctx.fill();
+  }
+  const primeCount=isP.reduce((a,b)=>a+b,0);
+  $("boardHint").textContent=size+"×"+size+"＝"+max.toLocaleString()+"までの数。素数は"+primeCount.toLocaleString()+"個あります。渦を押すとその数を調べます。";
+  updateSieveHint(max,primeCount);
+}
+function updateSieveHint(max,primeCount){
+  const ps=sieveStepPrimes(max);
+  if(sieveSteps===0){
+    $("sieveHint").textContent="小さい素数の倍数を順に消していくと、残った数が素数です。全"+ps.length+"段あります。";
+  }else if(sieveSteps<ps.length){
+    const crossed=crossedAfter(max,sieveSteps).size;
+    $("sieveHint").textContent=ps[sieveSteps-1]+"の倍数まで消しました（"+sieveSteps+"/"+ps.length+"段、消えた数"+crossed.toLocaleString()+"個）。次は"+ps[sieveSteps]+"の倍数です。";
+  }else{
+    $("sieveHint").textContent="ふるい完了。残った"+primeCount.toLocaleString()+"個（と1）が、"+max.toLocaleString()+"までの素数です。";
+  }
+  $("sieveStep").disabled=sieveSteps>=ps.length;
+}
+function describe(n){
+  if(n===1) return "<span class='big'>1</span> は素数でも合成数でもありません。渦の中心です。";
+  const prime=isPrime(n), prev=prevPrime(n), next=nextPrime(n);
+  let s="<span class='big'>"+n.toLocaleString()+"</span> は"+(prime?"<strong>素数</strong>です":"合成数です（"+factorText(n)+"）")+"。";
+  if(isTwin(n)) s+=" 双子素数です（"+(isPrime(n-2)?(n-2)+"と":"")+(isPrime(n+2)?(n+2)+"と":"")+"組）。";
+  if(prev) s+=" 前の素数は"+prev.toLocaleString()+"（差"+(n-prev)+"）、";
+  s+="次の素数は"+next.toLocaleString()+"（差"+(next-n)+"）です。";
+  return s;
+}
+function renderSizes(){
+  const seg=$("sizeSeg"); seg.innerHTML="";
+  for(const size of SIZES){
+    const b=document.createElement("button"); b.type="button";
+    const locked=state.correct<SIZE_UNLOCK[size];
+    b.textContent=size+"×"+size+(locked?"（正解"+SIZE_UNLOCK[size]+"で解放）":"");
+    b.disabled=locked;
+    b.setAttribute("aria-pressed",String(state.size===size));
+    b.addEventListener("click",()=>{
+      const prev={...state}; state.size=size; sieveSteps=0;
+      if(save(prev)){ renderSizes(); draw(); }
+    });
+    seg.appendChild(b);
+  }
+}
+function renderMode(){
+  for(const b of $("modeSeg").querySelectorAll("button"))
+    b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode));
+}
+function renderStats(){
+  $("rankName").textContent=rankFor(state.correct);
+  const next=RANKS.find(([need])=>need>state.correct);
+  $("rankSub").textContent="正解"+state.correct+"問"+(next?"・次の位まであと"+(next[0]-state.correct)+"問":"・最高位");
+  $("stCorrect").textContent=state.correct;
+  $("stStreak").textContent=state.streak;
+  $("stBest").textContent=state.best;
+  $("quizHint").textContent="いまは"+quizRange(state.correct).toLocaleString()+"までの数が出ます。正解が増えると大きな数と大きな渦が解放されます。";
+  const dn=dailyNumber(today);
+  $("dailyHint").textContent= state.dailyDate===today
+    ? "今日の数 "+dn.toLocaleString()+" は"+(state.dailyOk?"正解":"不正解")+"でした。今日の連続は"+state.dailyStreak+"日、通算"+state.dailyTotal+"日です。"
+    : "今日の数 "+dn.toLocaleString()+" が稽古に混ざります。当てると連続記録が伸びます（現在"+state.dailyStreak+"日）。";
+}
+function newQuiz(){
+  quizLocked=false;
+  const dn=dailyNumber(today);
+  if(state.dailyDate!==today&&Math.random()<0.34){ quizN=dn; }
+  else{
+    const max=quizRange(state.correct);
+    let n;
+    do{
+      if(Math.random()<0.5){
+        do{ n=2+Math.floor(Math.random()*(max-1)); }while(!isPrime(n));
+      }else{
+        do{ n=4+Math.floor(Math.random()*(max-3)); }while(isPrime(n));
+      }
+    }while(n===quizN);
+    quizN=n;
+  }
+  $("qNum").textContent=quizN.toLocaleString();
+  $("qPrime").disabled=false; $("qComp").disabled=false;
+}
+function answer(saidPrime){
+  if(quizLocked||quizN===null) return;
+  quizLocked=true;
+  const prev={...state};
+  const actual=isPrime(quizN), ok=saidPrime===actual;
+  state.answered++;
+  if(ok){ state.correct++; state.streak++; state.best=Math.max(state.best,state.streak); }
+  else state.streak=0;
+  const isDaily=quizN===dailyNumber(today)&&state.dailyDate!==today;
+  if(isDaily){
+    const y=new Date(); y.setDate(y.getDate()-1);
+    state.dailyStreak= ok? (state.dailyDate===dateKey(y)&&state.dailyOk? state.dailyStreak+1:1) : 0;
+    if(ok) state.dailyTotal++;
+    state.dailyDate=today; state.dailyOk=ok;
+  }
+  if(!save(prev)){ renderStats(); return; }
+  $("qFeed").innerHTML=(ok?"<strong>正解。</strong>":"<strong>ちがいます。</strong>")+" "+describe(quizN)
+    +(isDaily?" 今日の数でした。":"");
+  $("qPrime").disabled=true; $("qComp").disabled=true;
+  renderStats(); renderSizes();
+  setTimeout(newQuiz, ok?1400:2600);
+}
+
+$("board").addEventListener("click",ev=>{
+  const cv=$("board"), rect=cv.getBoundingClientRect();
+  const size=state.size, half=Math.floor(size/2);
+  const gx=Math.floor((ev.clientX-rect.left)/rect.width*size)-half;
+  const gy=Math.floor((ev.clientY-rect.top)/rect.height*size)-half;
+  const coords=spiralCoords(size);
+  for(const [n,[x,y]] of coords){
+    if(x===gx&&y===gy){ $("info").innerHTML=describe(n); return; }
+  }
+});
+$("modeSeg").addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b) return;
+  const prev={...state}; state.mode=b.dataset.mode;
+  if(save(prev)){ renderMode(); draw(); }
+});
+$("sieveStep").addEventListener("click",()=>{ sieveSteps++; draw(); });
+$("sieveReset").addEventListener("click",()=>{ sieveSteps=0; draw(); });
+$("qPrime").addEventListener("click",()=>answer(true));
+$("qComp").addEventListener("click",()=>answer(false));
+document.addEventListener("keydown",ev=>{
+  if(ev.target.tagName==="INPUT") return;
+  if(ev.key==="1") answer(true);
+  if(ev.key==="2") answer(false);
+});
+$("lookupForm").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const raw=$("lookupInput").value.trim().replace(/,/g,"");
+  if(!/^\d+$/.test(raw)){ $("lookupInfo").textContent="0以上の整数を入れてください。"; return; }
+  const n=Number(raw);
+  if(n>999999){ $("lookupInfo").textContent="999,999までの数にしてください。"; return; }
+  if(n<2){ $("lookupInfo").innerHTML=describe(Math.max(n,1))+(n===0?" 0も素数ではありません。":""); return; }
+  $("lookupInfo").innerHTML=describe(n);
+});
+$("copyBtn").addEventListener("click",async()=>{
+  const text="素数の渦: 位「"+rankFor(state.correct)+"」正解"+state.correct+"/"+state.answered+"問、連続ベスト"+state.best+"、今日の数"+state.dailyStreak+"日連続 https://studysaltmuse.github.io/sosu-uzu/";
+  try{ await navigator.clipboard.writeText(text); toast("記録をコピーしました。"); }
+  catch(e){ toast(text); }
+});
+$("resetBtn").addEventListener("click",()=>{
+  if(!resetArmed){ resetArmed=true; $("resetBtn").textContent="本当に消す（もう一度押す）"; return; }
+  const prev=state; state=sanitize(null,today); sieveSteps=0; resetArmed=false;
+  $("resetBtn").textContent="記録を消す";
+  if(save(prev)){ renderSizes(); renderMode(); renderStats(); draw(); newQuiz(); toast("記録を消しました。"); }
+});
+
+$("info").innerHTML=describe(2027);
+renderSizes(); renderMode(); renderStats(); draw(); newQuiz();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
